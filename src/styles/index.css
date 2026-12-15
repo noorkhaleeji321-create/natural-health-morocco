@@ -71,3 +71,83 @@ body {
   contain-intrinsic-size: 1px 600px;
 }
 
+/* Cart Movement & Pulsing Flash Animation ("Tseni / 7araka") when cart has items */
+@keyframes cart-tseni {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+  }
+  15% {
+    transform: scale(1.06) rotate(-5deg);
+    box-shadow: 0 0 14px 4px rgba(245, 158, 11, 0.75);
+  }
+  30% {
+    transform: scale(1.03) rotate(5deg);
+    box-shadow: 0 0 20px 6px rgba(245, 158, 11, 0.9);
+  }
+  45% {
+    transform: scale(1.05) rotate(-3deg);
+    box-shadow: 0 0 14px 4px rgba(245, 158, 11, 0.75);
+  }
+  60% {
+    transform: scale(1.01) rotate(2deg);
+    box-shadow: 0 0 8px 2px rgba(245, 158, 11, 0.4);
+  }
+  75%, 90% {
+    transform: scale(1) rotate(0deg);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+.animate-cart-tseni {
+  animation: cart-tseni 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: center;
+  will-change: transform, box-shadow;
+}
+
+/* Punchy celebration pop/shake immediately when an item is added */
+@keyframes cart-pop-burst {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.2) rotate(-8deg);
+    box-shadow: 0 0 24px 8px rgba(245, 158, 11, 0.95);
+  }
+  40% {
+    transform: scale(0.95) rotate(6deg);
+  }
+  60% {
+    transform: scale(1.1) rotate(-4deg);
+    box-shadow: 0 0 18px 5px rgba(245, 158, 11, 0.85);
+  }
+  80% {
+    transform: scale(0.98) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-cart-pop {
+  animation: cart-pop-burst 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Subtle shopping bag icon sway when cart has items */
+@keyframes cart-icon-sway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+.animate-cart-icon {
+  animation: cart-icon-sway 1.8s ease-in-out infinite;
+  transform-origin: top center;
+}
+

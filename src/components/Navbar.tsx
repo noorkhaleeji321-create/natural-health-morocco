@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingBag, Search, Menu, X, Phone, ShieldCheck, Sparkles, MapPin, Truck, Sliders } from 'lucide-react';
 import { storeInfo } from '../data/storeData';
 import { useStore } from '../context/StoreContext';
@@ -30,6 +30,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { storeSettings, isAdminAuthenticated } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isBumped, setIsBumped] = useState(false);
+  const prevCountRef = useRef(cartCount);
+
+  // Trigger tactile celebration pop whenever cartCount increases
+  useEffect(() => {
+    if (cartCount > prevCountRef.current) {
+      setIsBumped(true);
+      const timer = setTimeout(() => setIsBumped(false), 750);
+      prevCountRef.current = cartCount;
+      return () => clearTimeout(timer);
+    }
+    prevCountRef.current = cartCount;
+  }, [cartCount]);
 
   const handleLinkClick = (e: React.MouseEvent, id: string, href: string) => {
     e.preventDefault();
@@ -239,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )} */}
 
-            {/* Cart Button */}
+            {/* Cart Button with Dynamic Motion & Beacon when active, completely still when empty */}
             <button
               id="cart-toggle-btn"
               onClick={() => {
@@ -249,17 +262,31 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onOpenCart();
                 }
               }}
-              className="relative flex items-center gap-1.5 sm:gap-2 bg-[#D97706] hover:bg-[#B45309] text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 text-xs sm:text-sm cursor-pointer"
-              aria-label="سلة التسوق وإتمام الطلب"
+              className={`relative flex items-center gap-1.5 sm:gap-2 text-white px-3 sm:px-4 py-2 sm:py-2.5 rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 text-xs sm:text-sm cursor-pointer select-none ${
+                cartCount > 0
+                  ? isBumped
+                    ? 'bg-[#EA580C] animate-cart-pop ring-2 ring-amber-300 shadow-xl shadow-amber-500/50'
+                    : 'bg-[#D97706] hover:bg-[#B45309] animate-cart-tseni ring-1 ring-amber-300/70'
+                  : 'bg-[#D97706] hover:bg-[#B45309]'
+              }`}
+              aria-label={`سلة التسوق وإتمام الطلب (${cartCount} منتجات)`}
             >
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+              {/* Pulsing Light Beacon ("Kaytseni") when cart has items */}
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 pointer-events-none" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-90" />
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-400 border-2 border-[#16201B]" />
+                </span>
+              )}
+
+              <ShoppingBag className={`w-4 h-4 sm:w-5 sm:h-5 text-white transition-transform ${cartCount > 0 ? 'animate-cart-icon' : ''}`} />
               <span className="font-bold hidden sm:inline">السلة</span>
               {cartCount > 0 ? (
-                <span className="bg-[#15231C] text-[#F3BA63] text-[11px] sm:text-xs font-black min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 rounded-full flex items-center justify-center shadow-xs border border-[#F3BA63]/40">
+                <span className="bg-[#15231C] text-[#F3BA63] text-[11px] sm:text-xs font-black min-w-[18px] sm:min-w-[20px] h-4 sm:h-5 px-1 rounded-full flex items-center justify-center shadow-xs border border-[#F3BA63]/50 animate-pulse">
                   {cartCount}
                 </span>
               ) : (
-                <span className="bg-black/25 text-white text-[11px] sm:text-xs px-1 rounded-full">0</span>
+                <span className="bg-black/25 text-white/90 text-[11px] sm:text-xs px-1.5 rounded-full font-medium">0</span>
               )}
             </button>
 
