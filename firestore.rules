@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function hasForbiddenPaypalFields(data) {
+      return data.keys().hasAny([
+        'paypalOrderId',
+        'paypalCaptureId',
+        'paypalPayerEmail',
+        'paypalPayerId',
+        'youcanPayTransactionId',
+        'youcanPayTokenId',
+        'youcanPayOrderId',
+        'amountCentimes',
+        'settlementCurrency',
+        'settlementAmount',
+        'exchangeRateMad',
+        'exchangeRateSource',
+        'paidAt',
+        'webhookVerified',
+        'webhookEventIds'
+      ]);
+    }
+
+    function hasForbiddenSecretFields(data) {
+      return data.keys().hasAny([
+        'paypalClientSecret',
+        'paddleApiKey',
+        'cardSecretKey',
+        'youcanPayPrivateKey',
+        'youcanPaySecretKey'
+      ]);
+    }
+
+    function isValidCodOrBankOrderCreate(data) {
+      return data.keys().hasAll(['customer', 'items', 'paymentMethod'])
+        && data.keys().hasOnly([
+          'id',
+          'orderNumber',
+          'items',
+          'customer',
+          'customerId',
+          'paymentMethod',
+          'paymentStatus',
+          'subtotal',
+          'shipping',
+          'total',
+          'createdAt',
+          'updatedAt',
+          'status',
+          'orderStatus',
+          'statusNote',
+          'notes',
+          'bankDetailsSnapshot',
+          'currency',
+          'sellerIds',
+          'sellerOrders',
+          'orderItems',
+          'customerNameSnapshot',
+          'customerPhoneSnapshot',
+          'shippingAddressSnapshot'
+        ])
+        && data.customer is map
+        && data.items is list
+        && data.items.size() > 0
+        && data.items.size() <= 100
+        && data.paymentMethod in ['cod', 'bank_transfer']
+        && (!('paymentStatus' in data) || data.paymentStatus == null || data.paymentStatus == 'pending')
+        && (!('status' in data) || data.status == null || data.status in ['new', 'pending'])
+        && (!('orderStatus' in data) || data.orderStatus == null || data.orderStatus in ['new', 'pending'])
+        && (!('total' in data) || data.total == null || (data.total is number && data.total >= 0 && data.total <= 1000000))
+        && (!('subtotal' in data) || data.subtotal == null || (data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000))
+        && (!('shipping' in data) || data.shipping == null || (data.shipping is number && data.shipping >= 0 && data.shipping <= 100000))
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000))
+        && (!('statusNote' in data) || data.statusNote == null || (data.statusNote is string && data.statusNote.size() <= 1000))
+        && !hasForbiddenPaypalFields(data);
+    }
+
+    // Default deny for any unspecified collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Products & Categories: preserve storefront & admin functionality
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isValidId(productId);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isValidId(categoryId);
+    }
+
+    // Settings (store settings, bank RIB/display config, hero slides)
+    // Explicitly block secret API keys from ever being stored in Firestore
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update: if isValidId(settingId)
+        && !hasForbiddenSecretFields(incoming());
+      allow delete: if isValidId(settingId);
+    }
+
+    // Server-only PayPal & YouCan Pay webhook idempotency ledgers (Admin SDK only)
+    match /paypal_webhook_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /youcanpay_webhook_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Orders (Phase 5 Final Hardened Rules):
+    // 1. Direct browser reads (get & list) are blocked to protect customer PII;
+    //    Customer order tracking uses /api/track-order (Admin SDK) and Admin listing uses /api/orders (Admin SDK).
+    // 2. Direct browser creates are restricted solely to fallback COD & Bank Transfer orders
+    //    with pending payment status and zero PayPal/confirmation fields.
+    // 3. Direct browser updates & deletes are blocked; Admin actions use /api/orders/:id and PayPal uses /api/paypal/*.
+    match /orders/{orderId} {
+      allow read: if false;
+      allow create: if isValidOrderId(orderId) && isValidCodOrBankOrderCreate(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

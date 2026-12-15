@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Store product details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number" },
+        "oldPrice": { "type": "number" },
+        "unit": { "type": "string" },
+        "image": { "type": "string" },
+        "description": { "type": "string" },
+        "inStock": { "type": "boolean" },
+        "stockCount": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewsCount": { "type": "number" },
+        "isBestSeller": { "type": "boolean" },
+        "sellerId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "pending_review", "approved", "rejected", "out_of_stock", "archived"]
+        }
+      },
+      "required": ["id", "name", "price", "category", "image"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order details including COD, Bank Transfer, and PayPal verification metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customer": { "type": "object" },
+        "items": { "type": "array" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "paypal", "card"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "confirmed", "failed", "refunded"] },
+        "currency": { "type": "string", "maxLength": 10 },
+        "subtotal": { "type": "number" },
+        "shipping": { "type": "number" },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["new", "pending", "confirmed", "processing", "ready_for_shipping", "shipped", "delivered", "cancelled", "returned"]
+        },
+        "statusNote": { "type": "string", "maxLength": 2000 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "paypalOrderId": { "type": "string", "maxLength": 128 },
+        "paypalCaptureId": { "type": "string", "maxLength": 128 },
+        "paypalPayerEmail": { "type": "string", "maxLength": 254 },
+        "paypalPayerId": { "type": "string", "maxLength": 128 },
+        "youcanPayTransactionId": { "type": "string", "maxLength": 128 },
+        "youcanPayTokenId": { "type": "string", "maxLength": 128 },
+        "amountCentimes": { "type": "number" },
+        "settlementCurrency": { "type": "string", "enum": ["USD", "EUR"] },
+        "settlementAmount": { "type": "number" },
+        "exchangeRateMad": { "type": "number" },
+        "exchangeRateSource": { "type": "string", "maxLength": 64 },
+        "paidAt": { "type": "string", "maxLength": 64 },
+        "webhookVerified": { "type": "boolean" },
+        "webhookEventIds": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "customer", "items", "paymentMethod"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "image": { "type": "string" },
+        "description": { "type": "string" },
+        "count": { "type": "number" }
+      },
+      "required": ["id", "name", "slug"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global store and public payment configuration",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "phone": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "address": { "type": "string" }
+      }
+    },
+    "PaypalWebhookEvent": {
+      "title": "PaypalWebhookEvent",
+      "description": "Server-only PayPal webhook event audit and idempotency record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "paypalOrderId": { "type": "string", "maxLength": 128 },
+        "paypalCaptureId": { "type": "string", "maxLength": 128 },
+        "outcome": { "type": "string", "enum": ["processed", "duplicate", "ignored", "failed"] },
+        "receivedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "eventType", "outcome", "receivedAt"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Collection of all products"
+    },
+    "categories": {
+      "schema": "Category",
+      "description": "Collection of store categories"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Collection of customer orders"
+    },
+    "settings": {
+      "schema": "StoreSettings",
+      "description": "Global settings documents (main, bank, hero)"
+    },
+    "paypal_webhook_events": {
+      "schema": "PaypalWebhookEvent",
+      "description": "Server-only webhook idempotency ledger (blocked to browser clients)"
+    },
+    "youcanpay_webhook_events": {
+      "schema": "PaypalWebhookEvent",
+      "description": "Server-only YouCan Pay webhook idempotency ledger (blocked to browser clients)"
+    }
+  }
+}
