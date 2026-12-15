@@ -47,15 +47,20 @@ const PageLoadingFallback: React.FC = () => (
 );
 
 // Viewport / Idle gate so below-the-fold lazy chunks do not download or hydrate during TBT/LCP window
-const LazyBelowFold: React.FC<{ children: React.ReactNode; fallback: React.ReactNode; delayMs?: number }> = ({
+const LazyBelowFold: React.FC<{ children: React.ReactNode; fallback: React.ReactNode; delayMs?: number; forceRender?: boolean }> = ({
   children,
   fallback,
   delayMs = 4200,
+  forceRender = false,
 }) => {
-  const [shouldRender, setShouldRender] = useState(false);
+  const [shouldRender, setShouldRender] = useState(forceRender);
   const hostRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (forceRender) {
+      setShouldRender(true);
+      return;
+    }
     if (shouldRender) return;
     let observer: IntersectionObserver | null = null;
     const timer = window.setTimeout(() => setShouldRender(true), delayMs);
@@ -77,7 +82,7 @@ const LazyBelowFold: React.FC<{ children: React.ReactNode; fallback: React.React
       window.clearTimeout(timer);
       observer?.disconnect();
     };
-  }, [shouldRender, delayMs]);
+  }, [shouldRender, delayMs, forceRender]);
 
   return (
     <div ref={hostRef} className="cv-below-fold">
@@ -139,6 +144,7 @@ function MainAppContent() {
     return Array.isArray(saved) ? saved : [];
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [forceLoadBelowFold, setForceLoadBelowFold] = useState(false);
 
   // Auto-dismiss session alert after 5 seconds
   useEffect(() => {
@@ -490,6 +496,7 @@ function MainAppContent() {
       activeSection={activeSection}
       currentPage={currentPage}
       onNavigate={handleNavigate}
+      onForceLoadBelowFold={() => setForceLoadBelowFold(true)}
     />
   );
 
@@ -672,6 +679,7 @@ function MainAppContent() {
             />
 
             <LazyBelowFold
+              forceRender={forceLoadBelowFold}
               fallback={<div className="min-h-[420px] bg-[#0A0F0D] border-t border-[#1C2822]" aria-hidden="true" />}
               delayMs={4200}
             >
@@ -685,6 +693,7 @@ function MainAppContent() {
             </LazyBelowFold>
 
             <LazyBelowFold
+              forceRender={forceLoadBelowFold}
               fallback={<div className="min-h-[600px] bg-[#080C0A]" aria-hidden="true" />}
               delayMs={4800}
             >
@@ -718,6 +727,7 @@ function MainAppContent() {
       )}
 
       <LazyBelowFold
+        forceRender={forceLoadBelowFold}
         fallback={<footer className="min-h-[320px] bg-[#070B09]" aria-hidden="true" />}
         delayMs={5000}
       >

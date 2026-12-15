@@ -17,6 +17,7 @@ interface NavbarProps {
     page: 'home' | 'products' | 'cart' | 'order-tracking' | 'policy' | 'admin' | 'account' | 'marketplace' | 'customization',
     category?: string | null
   ) => void;
+  onForceLoadBelowFold?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -27,6 +28,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeSection = 'home',
   currentPage = 'home',
   onNavigate,
+  onForceLoadBelowFold,
 }) => {
   const { storeSettings, isAdminAuthenticated } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -50,7 +52,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     // Direct Page Destinations
     if (
-      id === 'home' ||
       id === 'marketplace' ||
       id === 'products' ||
       id === 'cart' ||
@@ -62,7 +63,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       return;
     }
 
-    // Anchor sections on homepage: categories, wellness-guide, about, best-sellers, etc.
+    if (id === 'home') {
+      onNavigate?.('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Force render below-the-fold content so target anchor exists in DOM
+    onForceLoadBelowFold?.();
+
+    // Anchor sections on homepage: categories, wellness-guide, about, etc.
     const scrollDirectly = (selector: string) => {
       let attempts = 0;
       const interval = setInterval(() => {
@@ -71,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           clearInterval(interval);
-        } else if (attempts > 20) {
+        } else if (attempts > 40) {
           clearInterval(interval);
         }
       }, 50);
@@ -81,7 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       onNavigate?.('home');
       setTimeout(() => {
         scrollDirectly(href);
-      }, 80);
+      }, 150);
     } else {
       scrollDirectly(href);
     }
