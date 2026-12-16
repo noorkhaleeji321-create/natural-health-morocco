@@ -11,7 +11,7 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
   onExploreProducts,
 }) => {
   return (
-    <section id="wellness-guide" className="py-14 bg-gradient-to-b from-[#0A0E0C] via-[#0E1511] to-[#0A0E0C] border-y border-[#1A2620] relative overflow-hidden">
+    <section id="wellness-guide" className="py-14 bg-gradient-to-b from-[#0A0E0C] via-[#0E1511] to-[#0A0E0C] border-y border-[#1A2620] relative overflow-hidden scroll-mt-52 lg:scroll-mt-60">
       {/* Background Decorative Glow */}
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#D97706]/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#10B981]/5 rounded-full blur-3xl pointer-events-none" />

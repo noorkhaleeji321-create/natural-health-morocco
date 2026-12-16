@@ -53,13 +53,20 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
   const { storeSettings, bankSettings } = useStore();
   const [activeTab, setActiveTab] = useState<PolicySectionId>(initialSection || 'business-info');
 
+  const scrollWithHeaderOffset = (el: HTMLElement) => {
+    const header = document.querySelector('header');
+    const headerHeight = header ? header.getBoundingClientRect().height : 180;
+    const top = el.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+
   useEffect(() => {
     if (initialSection) {
       setActiveTab(initialSection);
       const timer = window.setTimeout(() => {
         const el = document.getElementById(`policy-${initialSection}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 80);
+        if (el) scrollWithHeaderOffset(el);
+      }, 120);
       return () => window.clearTimeout(timer);
     }
   }, [initialSection]);
@@ -84,7 +91,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
     setActiveTab(id);
     const el = document.getElementById(`policy-${id}`);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollWithHeaderOffset(el);
     }
   };
 
@@ -142,7 +149,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 1. Business Information & About Us */}
         <section
           id="policy-business-info"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-5 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-5 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#D97706]/15 border border-[#D97706]/40 text-[#F3BA63] flex items-center justify-center shrink-0">
@@ -213,7 +220,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 2. Terms & Conditions */}
         <section
           id="policy-terms"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#3B82F6]/15 border border-[#3B82F6]/40 text-[#93C5FD] flex items-center justify-center shrink-0">
@@ -270,7 +277,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 3. Privacy Policy */}
         <section
           id="policy-privacy"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/40 text-[#6EE7B7] flex items-center justify-center shrink-0">
@@ -332,7 +339,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 4. Return, Exchange & Refund Policy */}
         <section
           id="policy-refund"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#FBBF24] flex items-center justify-center shrink-0">
@@ -391,7 +398,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 5. Shipping & Delivery Policy */}
         <section
           id="policy-shipping"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-4 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/40 text-[#34D399] flex items-center justify-center shrink-0">
@@ -445,7 +452,7 @@ export const LegalPoliciesPage: React.FC<LegalPoliciesPageProps> = ({
         {/* 6. Contact Us */}
         <section
           id="policy-contact"
-          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-5 scroll-mt-24"
+          className="bg-[#101713] border border-[#24352B] rounded-3xl p-6 sm:p-8 space-y-5 scroll-mt-52 lg:scroll-mt-60"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-[#1E2E24]">
             <div className="w-11 h-11 rounded-2xl bg-[#D97706]/15 border border-[#D97706]/40 text-[#F3BA63] flex items-center justify-center shrink-0">

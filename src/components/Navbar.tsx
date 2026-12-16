@@ -12,6 +12,7 @@ interface NavbarProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   activeSection?: string;
+  activePolicySection?: string | null;
   currentPage?: 'home' | 'products' | 'product-detail' | 'cart' | 'order-tracking' | 'policy' | 'admin' | 'account' | 'marketplace' | 'customization';
   onNavigate?: (
     page: 'home' | 'products' | 'cart' | 'order-tracking' | 'policy' | 'admin' | 'account' | 'marketplace' | 'customization',
@@ -26,14 +27,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   searchQuery,
   onSearchChange,
   activeSection = 'home',
+  activePolicySection = null,
   currentPage = 'home',
   onNavigate,
   onForceLoadBelowFold,
 }) => {
-  const { storeSettings, isAdminAuthenticated } = useStore();
+  const { storeSettings } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isBumped, setIsBumped] = useState(false);
   const prevCountRef = useRef(cartCount);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const scrollPollRef = useRef<number | null>(null);
 
   // Trigger tactile celebration pop whenever cartCount increases
   useEffect(() => {
@@ -45,6 +49,42 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
     prevCountRef.current = cartCount;
   }, [cartCount]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollPollRef.current !== null) {
+        window.clearInterval(scrollPollRef.current);
+      }
+    };
+  }, []);
+
+  const scrollDirectly = (selector: string) => {
+    if (scrollPollRef.current !== null) {
+      window.clearInterval(scrollPollRef.current);
+      scrollPollRef.current = null;
+    }
+    let attempts = 0;
+    scrollPollRef.current = window.setInterval(() => {
+      attempts++;
+      const el = document.querySelector(selector);
+      if (el) {
+        if (scrollPollRef.current !== null) {
+          window.clearInterval(scrollPollRef.current);
+          scrollPollRef.current = null;
+        }
+        requestAnimationFrame(() => {
+          const headerHeight = headerRef.current?.getBoundingClientRect().height || 190;
+          const targetTop = el.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+          window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        });
+      } else if (attempts > 120) {
+        if (scrollPollRef.current !== null) {
+          window.clearInterval(scrollPollRef.current);
+          scrollPollRef.current = null;
+        }
+      }
+    }, 50);
+  };
 
   const handleLinkClick = (e: React.MouseEvent, id: string, href: string) => {
     e.preventDefault();
@@ -72,29 +112,29 @@ export const Navbar: React.FC<NavbarProps> = ({
     // Force render below-the-fold content so target anchor exists in DOM
     onForceLoadBelowFold?.();
 
-    // Anchor sections on homepage: categories, wellness-guide, about, etc.
-    const scrollDirectly = (selector: string) => {
-      let attempts = 0;
-      const interval = setInterval(() => {
-        attempts++;
-        const el = document.querySelector(selector);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          clearInterval(interval);
-        } else if (attempts > 40) {
-          clearInterval(interval);
-        }
-      }, 50);
-    };
-
+    // Anchor sections on homepage: categories, wellness-guide, about
+    onNavigate?.('home', id);
     if (currentPage !== 'home') {
-      onNavigate?.('home');
-      setTimeout(() => {
+      window.setTimeout(() => {
         scrollDirectly(href);
-      }, 150);
+      }, 120);
     } else {
-      scrollDirectly(href);
+      window.setTimeout(() => {
+        scrollDirectly(href);
+      }, 30);
     }
+  };
+
+  const handlePolicyClick = (
+    e: React.MouseEvent,
+    section: 'business-info' | 'contact' | 'terms' | 'privacy' | 'refund' | 'shipping'
+  ) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    onNavigate?.('policy', section);
+    window.setTimeout(() => {
+      scrollDirectly(`#policy-${section}`);
+    }, currentPage === 'policy' ? 30 : 140);
   };
 
   const navLinks = [
@@ -107,8 +147,20 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'السلة والطلب', href: '#cart', id: 'cart' },
   ];
 
+  const policyLinks: {
+    label: string;
+    section: 'business-info' | 'contact' | 'terms' | 'privacy' | 'refund' | 'shipping';
+  }[] = [
+    { label: 'معلومات النشاط التجاري ومن نحن', section: 'business-info' },
+    { label: 'اتصل بنا', section: 'contact' },
+    { label: 'الشروط والأحكام', section: 'terms' },
+    { label: 'سياسة الخصوصية', section: 'privacy' },
+    { label: 'سياسة الاسترجاع والاستبدال', section: 'refund' },
+    { label: 'سياسة التوصيل والشحن', section: 'shipping' },
+  ];
+
   return (
-    <header className="sticky top-0 z-40 bg-[#0F1512] border-b border-[#212E27] shadow-lg">
+    <header ref={headerRef} className="sticky top-0 z-40 bg-[#0F1512] border-b border-[#212E27] shadow-lg">
       {/* Top Banner Notice - Moving Single-Line Ticker (Left to Right) */}
       <div className="bg-[#070A09] text-[#E5DCce] text-xs sm:text-sm h-[34px] sm:h-[38px] px-2 border-b border-[#1A2620] overflow-hidden select-none flex items-center">
         <div className="flex items-center w-full overflow-hidden" dir="ltr">
@@ -338,7 +390,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 border-t border-[#1F2C25] h-[53px] overflow-x-auto no-scrollbar">
+        <nav className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 border-t border-[#1F2C25] h-[50px] overflow-x-auto no-scrollbar">
           {navLinks.map((link) => {
             const isCurrent =
               (link.id === 'home' && currentPage === 'home' && (!activeSection || activeSection === 'home')) ||
@@ -363,15 +415,42 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
         </nav>
+
+        {/* Desktop Legal & Business Info Sub-bar */}
+        <div className="hidden lg:flex items-center justify-center flex-wrap gap-x-2 gap-y-1 border-t border-[#1A2620]/80 py-1.5 text-[11px] xl:text-xs">
+          {policyLinks.map((item, idx) => {
+            const isPolicyActive = currentPage === 'policy' && activePolicySection === item.section;
+            return (
+              <React.Fragment key={item.section}>
+                {idx > 0 && (
+                  <span className="text-[#D97706]/70 select-none" aria-hidden="true">
+                    •
+                  </span>
+                )}
+                <a
+                  href={`/policy?section=${item.section}`}
+                  onClick={(e) => handlePolicyClick(e, item.section)}
+                  className={`px-2 py-0.5 rounded-md font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    isPolicyActive
+                      ? 'text-[#F3BA63] bg-[#1E3328] border border-[#D97706]/40'
+                      : 'text-[#B9B0A2] hover:text-[#F3BA63] hover:bg-[#17231D]/70'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              </React.Fragment>
+            );
+          })}
+        </div>
       </div>
     </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-[#232F28] bg-[#121A15] px-4 py-4 space-y-1.5 shadow-2xl">
+        <div className="lg:hidden border-t border-[#232F28] bg-[#121A15] px-4 py-4 space-y-1.5 shadow-2xl max-h-[80vh] overflow-y-auto">
           {navLinks.map((link) => {
             const isCurrent =
-              (link.id === 'home' && currentPage === 'home') ||
+              (link.id === 'home' && currentPage === 'home' && (!activeSection || activeSection === 'home')) ||
               (link.id === 'marketplace' && currentPage === 'marketplace') ||
               (link.id === 'products' && (currentPage === 'products' || currentPage === 'product-detail')) ||
               (link.id === 'cart' && currentPage === 'cart') ||
@@ -392,6 +471,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
             );
           })}
+
+          {/* Mobile Legal & Business Policies Links */}
+          <div className="pt-3 mt-2 border-t border-[#232F28] space-y-1">
+            <p className="px-2 pb-1 text-[11px] font-bold text-[#A89C89]">
+              معلومات المتجر والسياسات القانونية
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {policyLinks.map((item) => {
+                const isPolicyActive = currentPage === 'policy' && activePolicySection === item.section;
+                return (
+                  <a
+                    key={item.section}
+                    href={`/policy?section=${item.section}`}
+                    onClick={(e) => handlePolicyClick(e, item.section)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                      isPolicyActive
+                        ? 'bg-[#1E3328] text-[#F3BA63] border border-[#D97706]/40'
+                        : 'bg-[#0D130F] text-[#D8CFBF] hover:bg-[#1C2922] hover:text-[#F3BA63]'
+                    }`}
+                  >
+                    <span className="text-[#D97706]">•</span>
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="pt-3 border-t border-[#232F28] text-xs text-[#9C8F7E] space-y-1.5 px-2">
             <p className="flex items-center gap-2">
               <MapPin className="w-3.5 h-3.5 text-[#D97706]" />

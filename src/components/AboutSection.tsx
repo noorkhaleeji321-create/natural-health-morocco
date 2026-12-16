@@ -25,7 +25,7 @@ export const AboutSection: React.FC = () => {
   const storyP2 = storeSettings.aboutStoryP2 || 'نحرص على انتقاء منتجاتنا مباشرة من كبار النحّالين في الأطلس، وتعاونيات زيت الأركان بسوس، ومزارع الزعفران بتالوين، لنضمن لكم نقاوة طبيعية 100% خالية من أي مواد حافظة أو إضافات كيميائية، مع التزامنا التام بالأمانة والمشورة الصادقة.';
 
   return (
-    <section id="about" className="py-10 sm:py-20 bg-[#080C0A] border-t border-[#1C2822] overflow-hidden">
+    <section id="about" className="py-10 sm:py-20 bg-[#080C0A] border-t border-[#1C2822] overflow-hidden scroll-mt-52 lg:scroll-mt-60">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
           

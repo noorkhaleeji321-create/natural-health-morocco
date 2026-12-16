@@ -218,6 +218,7 @@ export const YouCanPayCheckout: React.FC<YouCanPayCheckoutProps> = ({
 
     return () => {
       isMounted = false;
+      ycPayRef.current = null;
     };
   }, []);
 
@@ -251,8 +252,32 @@ export const YouCanPayCheckout: React.FC<YouCanPayCheckoutProps> = ({
       }
 
       // 2. Submit tokenized card form directly to YouCan Pay (supports 3D Secure)
+      // Scoped workaround for ycpay.js Sandbox bug: in sandbox mode `n` is undefined,
+      // causing `listenerMap['undefined']` to throw "listener already attached for window undefined" on retry/remount.
       setProcessingStage('جاري معالجة البطاقة والتحقق الأمني (3D Secure)...');
-      const gatewayResult = await ycPayRef.current.pay(createRes.tokenId);
+      const origHasOwnProperty = Object.prototype.hasOwnProperty;
+      Object.prototype.hasOwnProperty = function (this: unknown, prop: PropertyKey) {
+        if (
+          prop === undefined &&
+          this &&
+          typeof this === 'object' &&
+          typeof (this as Record<string, unknown>)['undefined'] === 'function' &&
+          Object.keys(this).every((k) => k === 'undefined' || k.startsWith('w_'))
+        ) {
+          delete (this as Record<string, unknown>)['undefined'];
+          return false;
+        }
+        return origHasOwnProperty.call(this, prop);
+      };
+
+      let gatewayResult: any;
+      try {
+        gatewayResult = await ycPayRef.current.pay(createRes.tokenId);
+      } finally {
+        if (Object.prototype.hasOwnProperty !== origHasOwnProperty) {
+          Object.prototype.hasOwnProperty = origHasOwnProperty;
+        }
+      }
 
       // 3. Authoritative server-side verification against YouCan Pay Transactions API + Firestore confirmation
       setProcessingStage('جاري توثيق عملية الدفع وتأكيد الطلب رسمياً...');

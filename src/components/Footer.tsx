@@ -33,9 +33,10 @@ interface FooterProps {
       | 'policy',
     section?: string | null
   ) => void;
+  onForceLoadBelowFold?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onForceLoadBelowFold }) => {
   const { storeSettings, bankSettings, adminLogin } = useStore();
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -70,14 +71,27 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       page === 'policy'
     ) {
       onNavigate?.(page, section || null);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (page !== 'policy' || !section) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } else {
+      onForceLoadBelowFold?.();
       onNavigate?.('home');
-      setTimeout(() => {
+      let attempts = 0;
+      const poll = window.setInterval(() => {
+        attempts++;
         const el = document.querySelector(href);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-        else window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 100);
+        if (el) {
+          window.clearInterval(poll);
+          const header = document.querySelector('header');
+          const headerHeight = header ? header.getBoundingClientRect().height : 180;
+          const top = el.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        } else if (attempts > 80) {
+          window.clearInterval(poll);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 50);
     }
   };
 

@@ -71,7 +71,7 @@ export const CategorySection: React.FC<CategorySectionProps> = ({
   }
 
   return (
-    <section id="categories" className="py-6 px-0 bg-[#0A0E0C] border-y border-[#1C2822] min-h-[304px] sm:min-h-[354px]">
+    <section id="categories" className="py-6 px-0 bg-[#0A0E0C] border-y border-[#1C2822] min-h-[304px] sm:min-h-[354px] scroll-mt-52 lg:scroll-mt-60">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Categories Single Moving Row */}
         <div className="relative w-full overflow-hidden py-2 mx-0 mb-0" dir="ltr">

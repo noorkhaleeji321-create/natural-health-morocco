@@ -270,11 +270,16 @@ function MainAppContent() {
     document.getElementById('initial-nav-shell')?.remove();
   }, []);
 
-  // Scroll to top only on actual page transitions (skip initial mount to avoid forced reflow)
+  // Scroll to top only on actual page transitions without explicit anchor/section target
   const prevPageRef = React.useRef<PageType>(currentPage);
+  const skipNextScrollTopRef = React.useRef(false);
   useEffect(() => {
     if (prevPageRef.current !== currentPage) {
       prevPageRef.current = currentPage;
+      if (skipNextScrollTopRef.current) {
+        skipNextScrollTopRef.current = false;
+        return;
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [currentPage]);
@@ -400,6 +405,9 @@ function MainAppContent() {
           ? category
           : null;
       setPolicySection(validSec);
+      if (validSec) {
+        skipNextScrollTopRef.current = true;
+      }
       setCurrentPage('policy');
       setActiveSection('policy');
       try {
@@ -414,11 +422,20 @@ function MainAppContent() {
         window.history.pushState({ page: 'admin' }, '', '/#admin');
       } catch {}
     } else {
+      const anchorTarget =
+        category === 'wellness-guide' || category === 'categories' || category === 'about'
+          ? category
+          : null;
       setSelectedProduct(null);
+      if (anchorTarget) {
+        skipNextScrollTopRef.current = true;
+        setForceLoadBelowFold(true);
+      }
       setCurrentPage('home');
-      setActiveSection('home');
+      setActiveSection(anchorTarget || 'home');
       try {
-        window.history.pushState({ page: 'home' }, '', '/');
+        const nextUrl = anchorTarget ? `/#${anchorTarget}` : '/';
+        window.history.pushState({ page: 'home', section: anchorTarget }, '', nextUrl);
       } catch {}
       updatePageSeo('home');
     }
@@ -494,6 +511,7 @@ function MainAppContent() {
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
       activeSection={activeSection}
+      activePolicySection={policySection}
       currentPage={currentPage}
       onNavigate={handleNavigate}
       onForceLoadBelowFold={() => setForceLoadBelowFold(true)}
@@ -731,7 +749,10 @@ function MainAppContent() {
         fallback={<footer className="min-h-[320px] bg-[#070B09]" aria-hidden="true" />}
         delayMs={5000}
       >
-        <Footer onNavigate={handleNavigate} />
+        <Footer
+          onNavigate={handleNavigate}
+          onForceLoadBelowFold={() => setForceLoadBelowFold(true)}
+        />
       </LazyBelowFold>
     </div>
   );
