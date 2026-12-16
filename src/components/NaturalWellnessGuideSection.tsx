@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ShieldCheck, Heart, Flame, Activity, Droplets, CheckCircle2, ArrowLeft, Truck } from 'lucide-react';
+import { Sparkles, Flame, Activity, Droplets, CheckCircle2, ArrowLeft, Truck } from 'lucide-react';
 
 interface NaturalWellnessGuideSectionProps {
   onBrowseCategory?: (categoryName: string) => void;
@@ -29,7 +29,7 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
         {/* 3 Core Pillars Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-12">
           
-          {/* Pillar 1: زيادة الوزن والتسمين الطبيعي */}
+          {/* Pillar 1: الخلطات الصحراوية الطبيعية */}
           <div className="bg-[#121A15] border border-[#223328] hover:border-[#D97706]/50 rounded-3xl p-6 sm:p-7 shadow-xl hover:shadow-2xl transition-all duration-300 group flex flex-col justify-between relative overflow-hidden">
             <div className="absolute -top-12 -right-12 w-28 h-28 bg-[#D97706]/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
             
@@ -39,28 +39,28 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
               </div>
 
               <div>
-                <span className="text-[11px] font-bold text-[#D97706] tracking-wide uppercase">خلطات مغذية ومقوية</span>
+                <span className="text-[11px] font-bold text-[#D97706] tracking-wide uppercase">خلطات صحراوية مغذية</span>
                 <h3 className="text-lg sm:text-xl font-black text-white font-['Cairo'] mt-0.5">
-                  خلطات زيادة الوزن والتسمين الطبيعي
+                  الخلطات الصحراوية وزيادة الوزن الطبيعي
                 </h3>
               </div>
 
               <p className="text-xs sm:text-sm text-[#A89C89] leading-relaxed">
-                تركيبات طبيعية غنية بالعسل الجبلي الحر، حبوب اللقاح، غذاء ملكات النحل، والمكسرات الفاخرة (اللوز والجوز) لفتح الشهية وزيادة الوزن بشكل صحي ومتناسق بدون أي هرمونات أو مواد مصنعة.
+                تركيبات صحراوية تقليدية منتقاة بعناية لدعم زيادة الوزن بطريقة طبيعية وتنسيق القوام، وتشمل المسمنة السريعة وشحم ذروة الجمل الغني بالعناصر المغذية الطبيعية دون هرمونات أو مواد مصنعة.
               </p>
 
               <ul className="space-y-2 text-xs text-[#D8CFBF] pt-2">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>تنشيط الشهية وتحسين الهضم والامتصاص</span>
+                  <span>دعم فتح الشهية وزيادة الوزن بشكل طبيعي ومتناسق</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>طبيعية 100% وآمنة للصغار والكبار</span>
+                  <span>مكونات صحراوية تقليدية نقية خالية من الهرمونات</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>نتائج ملموسة مع تثبيت الوزن الصحي</span>
+                  <span>خيارات مخصصة لتغذية الجسم وشد وتنسيق القوام</span>
                 </li>
               </ul>
             </div>
@@ -68,16 +68,16 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
             <div className="pt-6 mt-4 border-t border-[#1C2B22]">
               <button
                 type="button"
-                onClick={() => onBrowseCategory?.('الحبوب والبذور الصحية')}
+                onClick={() => onBrowseCategory?.('خلطات صحراوية طبيعية')}
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#18241D] hover:bg-[#D97706] text-[#F3BA63] hover:text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                <span>تصفح خلطات التسمين والصحة</span>
+                <span>تصفح الخلطات الصحراوية الطبيعية</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Pillar 2: مراهم وكريمات سم النحل للمفاصل والروماتيزم */}
+          {/* Pillar 2: عناية متكاملة لراحة المفاصل واستعادة الحيوية */}
           <div className="bg-[#121A15] border border-[#223328] hover:border-[#10B981]/50 rounded-3xl p-6 sm:p-7 shadow-xl hover:shadow-2xl transition-all duration-300 group flex flex-col justify-between relative overflow-hidden">
             <div className="absolute -top-12 -right-12 w-28 h-28 bg-[#10B981]/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
             
@@ -87,28 +87,28 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
               </div>
 
               <div>
-                <span className="text-[11px] font-bold text-[#34D399] tracking-wide uppercase">علاج المفاصل والبرودة</span>
+                <span className="text-[11px] font-bold text-[#34D399] tracking-wide uppercase">راحة المفاصل والعضلات</span>
                 <h3 className="text-lg sm:text-xl font-black text-white font-['Cairo'] mt-0.5">
-                  مراهم تسكين آلام المفاصل والروماتيزم بـ سم النحل
+                  مراهم وكريمات التدليك لراحة المفاصل والعضلات
                 </h3>
               </div>
 
               <p className="text-xs sm:text-sm text-[#A89C89] leading-relaxed">
-                مراهم وكريمات علاجية أصلية مستخلصة من سم النحل النقي وزيوت الكافور والقرنفل والأعشاب الحارة، مسكن قوي وفعال لآلام الركبة، الظهر، الروماتيزم، وعرق النسا والبرودة القديمة.
+                مجموعة متكاملة من المراهم والكريمات والزيوت الموضعية للتدليك، تضم مرهم سم النحل، دهن سنام الجمل، زيت الحنظل، وخلاصة الأرنيكا والحبة السوداء، لتهدئة تشنجات العضلات وتخفيف انزعاج المفاصل بعد المجهود.
               </p>
 
               <ul className="space-y-2 text-xs text-[#D8CFBF] pt-2">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>تسكين سريع لآلام الغضاريف وتيبس المفاصل</span>
+                  <span>تهدئة آلام الركبة، الظهر، الرقبة، وتيبس المفاصل</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>تنشيط الدورة الدموية ومقاومة البرودة المزمنة</span>
+                  <span>تدليك موضعي ينشط الدورة الدموية ويخفف التشنج العضلي</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>تركيبة عشبية بـ سم النحل الطبيعي المركز</span>
+                  <span>تركيبات طبيعية متنوعة بسم النحل وسنام الجمل والأعشاب</span>
                 </li>
               </ul>
             </div>
@@ -116,16 +116,16 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
             <div className="pt-6 mt-4 border-t border-[#1C2B22]">
               <button
                 type="button"
-                onClick={() => onBrowseCategory?.('الأعشاب والنباتات الطبية')}
+                onClick={() => onBrowseCategory?.('عناية متكاملة لراحة المفاصل واستعادة الحيوية')}
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#18241D] hover:bg-[#059669] text-[#6EE7B7] hover:text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                <span>تصفح مراهم سم النحل والمفاصل</span>
+                <span>تصفح منتجات راحة المفاصل</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Pillar 3: الزيوت الطبيعية للمساج والعناية بالصحة */}
+          {/* Pillar 3: الزيوت الطبيعية النقية */}
           <div className="bg-[#121A15] border border-[#223328] hover:border-[#38BDF8]/50 rounded-3xl p-6 sm:p-7 shadow-xl hover:shadow-2xl transition-all duration-300 group flex flex-col justify-between relative overflow-hidden">
             <div className="absolute -top-12 -right-12 w-28 h-28 bg-[#38BDF8]/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
             
@@ -135,28 +135,28 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
               </div>
 
               <div>
-                <span className="text-[11px] font-bold text-[#38BDF8] tracking-wide uppercase">استرخاء وعناية بالجسم</span>
+                <span className="text-[11px] font-bold text-[#38BDF8] tracking-wide uppercase">عناية نقية بالبشرة والشعر</span>
                 <h3 className="text-lg sm:text-xl font-black text-white font-['Cairo'] mt-0.5">
-                  الزيوت الطبيعية للمساج والعناية بالصحة
+                  الزيوت الطبيعية النقية للعناية بالجسم والشعر
                 </h3>
               </div>
 
               <p className="text-xs sm:text-sm text-[#A89C89] leading-relaxed">
-                زيوت نقية 100% معصورة على البارد تشمل زيت الأركان التجميلي والصحي، زيت اللافندر، زيت الحبة السوداء، وزيوت التدليك المهدئة للعضلات المشدودة ولإعادة النشاط والحيوية للجسم.
+                زيوت نباتية طبيعية 100% تشمل زيت الورد، زيت اللوز الحلو والمر، زيت إكليل الجبل، زيت الخروع، زيت السدر، زيت الحلبة، وزيت الكولاجين، مصممة لترطيب البشرة بعمق وتغذية الشعر والتدليك اليومي.
               </p>
 
               <ul className="space-y-2 text-xs text-[#D8CFBF] pt-2">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>معصورة على البارد بدون أي إضافات كيماوية</span>
+                  <span>تغذية وتقوية الشعر وفروة الرأس بزيت السدر والخروع وإكليل الجبل</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>إرخاء العضلات وتخفيف التوتر والإجهاد البدني</span>
+                  <span>ترطيب البشرة وعلامات التمدد بزيوت اللوز والورد والكولاجين</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
-                  <span>تغذية وترطيب فائق للبشرة والجسم</span>
+                  <span>زيوت نقية للاستعمال الخارجي والمساج بدون مواد كيماوية ضارة</span>
                 </li>
               </ul>
             </div>
@@ -164,10 +164,10 @@ export const NaturalWellnessGuideSection: React.FC<NaturalWellnessGuideSectionPr
             <div className="pt-6 mt-4 border-t border-[#1C2B22]">
               <button
                 type="button"
-                onClick={() => onBrowseCategory?.('الزيوت الطبيعية والأركان')}
+                onClick={() => onBrowseCategory?.('الزيوت الطبيعية النقية')}
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#18241D] hover:bg-[#0284C7] text-[#7DD3FC] hover:text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                <span>تصفح زيوت المساج والأركان</span>
+                <span>تصفح الزيوت الطبيعية النقية</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
             </div>
