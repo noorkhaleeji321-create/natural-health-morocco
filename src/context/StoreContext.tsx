@@ -27,6 +27,7 @@ import { safeGetItem, safeRemoveItem } from '../utils/storage';
 import { formatThumbUrl, preloadImagesBatched, sortProductsByDisplayOrder } from '../lib/utils';
 import { api } from '../lib/api';
 import { calculateShippingCost, isMoroccoDestination } from '../lib/shipping';
+import { trackOrderCompleted } from '../lib/analytics';
 import { 
   fsGetDocs, 
   fsGetDoc, 
@@ -1184,11 +1185,15 @@ const mergeOrders = (listA: Order[], listB: Order[]): Order[] => {
       console.warn('[StoreContext] Failed to sync new order to server:', err.message);
     }
 
+    trackOrderCompleted(newOrder.id);
     return newOrder;
   };
 
   const addOrderToLocal = (order: Order, syncToCloud: boolean = false) => {
     setOrders((prev) => mergeOrders(prev, [order]));
+    if (order?.id) {
+      trackOrderCompleted(order.id);
+    }
     const isClientBlockedOnlineOrder =
       order?.paymentMethod === 'paypal' ||
       order?.paymentMethod === 'card' ||

@@ -17,6 +17,14 @@ import { Product, CartItem } from './types';
 import { Search, Sparkles, ArrowRight, ShieldAlert, X, Loader2 } from 'lucide-react';
 import { ProductCard } from './components/ProductCard';
 import { updateProductSeo, updateCategorySeo, updatePageSeo } from './utils/seo';
+import {
+  trackPageView,
+  trackProductView,
+  trackCategoryView,
+  trackAddToCart,
+  trackCheckoutStart,
+  trackSearch,
+} from './lib/analytics';
 
 // Code Splitting & Dynamic Lazy Imports for below-the-fold sections & secondary routes
 const NewArrivalsSection = lazy(() =>
@@ -284,8 +292,42 @@ function MainAppContent() {
     }
   }, [currentPage]);
 
+  // Track real page views, product views, categories, checkout starts, and debounced search (quota-safe)
+  const trackedCheckoutSessionRef = React.useRef(false);
+  useEffect(() => {
+    if (currentPage === 'admin') return;
+    if (currentPage === 'product-detail' && selectedProduct) {
+      trackProductView(selectedProduct);
+      return;
+    }
+    if (currentPage === 'products' && productsPageCategory) {
+      trackCategoryView(productsPageCategory);
+      return;
+    }
+    trackPageView(currentPage);
+  }, [currentPage, selectedProduct?.id, productsPageCategory]);
+
+  useEffect(() => {
+    if (currentPage === 'cart' && cartItems.length > 0 && !trackedCheckoutSessionRef.current) {
+      trackedCheckoutSessionRef.current = true;
+      trackCheckoutStart();
+    } else if (currentPage !== 'cart') {
+      trackedCheckoutSessionRef.current = false;
+    }
+  }, [currentPage, cartItems.length]);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2 || currentPage === 'admin') return;
+    const timer = window.setTimeout(() => {
+      trackSearch(trimmed);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, currentPage]);
+
   // Add to cart handler
   const handleAddToCart = (product: Product, quantity: number = 1) => {
+    trackAddToCart(product, quantity);
     setCartItems((prevItems) => {
       const existing = prevItems.find((item) => item.product.id === product.id);
       if (existing) {

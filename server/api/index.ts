@@ -23,6 +23,12 @@ import youcanpayRoutes from './youcanpay.js';
 import { resolvePaypalConfig } from '../services/paypalClient.js';
 import { resolveYoucanPayConfig } from '../services/youcanPayClient.js';
 import {
+  sanitizeAnalyticsBatch,
+  recordAnalyticsBatch,
+  getAnalyticsSummary,
+  cleanupOldAnalyticsSessions,
+} from '../services/analyticsService.js';
+import {
   calculateShippingCost,
   INTERNATIONAL_COUNTRY_CODE,
   isMoroccoDestination,
@@ -259,6 +265,78 @@ router.get('/database/status', (_req, res) => {
     res.json({ success: true, ...health });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================
+// REAL STOREFRONT ANALYTICS (Quota-Safe, Zero PII)
+// ==========================================
+const analyticsRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkAnalyticsRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxPerMin = 45;
+  const entry = analyticsRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    if (analyticsRateMap.size > 5000) {
+      analyticsRateMap.clear();
+    }
+    analyticsRateMap.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= maxPerMin) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+router.post('/analytics/track', async (req, res) => {
+  try {
+    const ip =
+      String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      req.socket.remoteAddress ||
+      'unknown';
+    if (!checkAnalyticsRateLimit(ip)) {
+      return res.status(429).json({ success: false, error: 'Too many analytics requests' });
+    }
+
+    const ua = String(req.headers['user-agent'] || '').toLowerCase();
+    if (/(bot|crawler|spider|slurp|lighthouse|headlesschrome|pingdom|uptimerobot|pagespeed|gtmetrix)/.test(ua)) {
+      return res.status(202).json({ success: true, ignored: true });
+    }
+
+    const batch = sanitizeAnalyticsBatch(req.body);
+    if (!batch) {
+      return res.status(400).json({ success: false, error: 'Invalid analytics payload' });
+    }
+
+    const result = await recordAnalyticsBatch(batch);
+    return res.status(202).json({ success: true, storageBackend: result.storageBackend });
+  } catch (err: any) {
+    console.warn('[API /analytics/track] warning:', err?.message || err);
+    return res.status(202).json({ success: false });
+  }
+});
+
+router.get('/analytics/summary', requireAdminAuth, async (req, res) => {
+  try {
+    const rawDays = Number(req.query.days) || 7;
+    const summary = await getAnalyticsSummary(rawDays);
+    return res.json({ success: true, data: summary });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to load analytics summary' });
+  }
+});
+
+router.post('/analytics/cleanup', requireAdminAuth, async (req, res) => {
+  try {
+    const retentionDays = Number(req.body?.retentionDays) || 30;
+    const result = await cleanupOldAnalyticsSessions(retentionDays);
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to clean old analytics sessions' });
   }
 });
 

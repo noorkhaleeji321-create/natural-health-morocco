@@ -12,6 +12,7 @@ import {
   Store,
   AlertCircle,
   CheckCircle2,
+  BarChart3,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { AdminProductsTab } from './admin/AdminProductsTab';
@@ -21,6 +22,7 @@ import { AdminPaymentTab } from './admin/AdminPaymentTab';
 import { AdminContentTab } from './admin/AdminContentTab';
 import { AdminGeneralSettingsTab } from './admin/AdminGeneralSettingsTab';
 import { AdminDatabaseTab } from './admin/AdminDatabaseTab';
+import { AdminAnalyticsTab } from './admin/AdminAnalyticsTab';
 
 interface AdminDashboardProps {
   onNavigateToHome: () => void;
@@ -28,6 +30,7 @@ interface AdminDashboardProps {
 }
 
 type AdminTab =
+  | 'analytics'
   | 'products'
   | 'categories'
   | 'orders'
@@ -172,6 +175,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Navigation tabs
   const navTabs = [
+    { id: 'analytics', label: 'إحصائيات الزوار', icon: BarChart3 },
     { id: 'products', label: 'المنتجات', icon: Package, badge: products.length },
     { id: 'categories', label: 'التصنيفات', icon: Layers, badge: categories.length },
     { id: 'orders', label: 'الطلبات', icon: ShoppingBag, badge: orders.length },
@@ -277,6 +281,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Active Tab Content */}
       <div className="mt-4">
+        {activeTab === 'analytics' && (
+          <AdminAnalyticsTab
+            products={products}
+            orders={orders}
+            showNotification={showNotification}
+          />
+        )}
+
         {activeTab === 'products' && (
           <AdminProductsTab
             products={products}

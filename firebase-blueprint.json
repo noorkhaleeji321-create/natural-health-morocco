@@ -107,6 +107,48 @@
         "receivedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "eventType", "outcome", "receivedAt"]
+    },
+    "AnalyticsDaily": {
+      "title": "AnalyticsDaily",
+      "description": "Server-only aggregated daily storefront traffic and conversion counters (1 doc per day for free-tier efficiency)",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "visits": { "type": "number" },
+        "uniqueVisitors": { "type": "number" },
+        "pageViews": { "type": "number" },
+        "productViews": { "type": "number" },
+        "addToCarts": { "type": "number" },
+        "checkoutsStarted": { "type": "number" },
+        "ordersCompleted": { "type": "number" },
+        "searches": { "type": "number" },
+        "pages": { "type": "object" },
+        "devices": { "type": "object" },
+        "sources": { "type": "object" },
+        "productStats": { "type": "object" },
+        "searchTerms": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["date", "visits", "pageViews", "updatedAt"]
+    },
+    "AnalyticsSession": {
+      "title": "AnalyticsSession",
+      "description": "Server-only anonymous visitor session activity log (no PII, bounded action list)",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "device": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "source": { "type": "string", "enum": ["direct", "google", "social", "whatsapp", "referral"] },
+        "entryPage": { "type": "string", "maxLength": 64 },
+        "actionsCount": { "type": "number" },
+        "actions": { "type": "array" },
+        "completedOrder": { "type": "boolean" },
+        "addedToCart": { "type": "boolean" },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "lastActivityAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["sessionId", "date", "device", "source", "startedAt", "lastActivityAt"]
     }
   },
   "firestore": {
@@ -133,6 +175,14 @@
     "youcanpay_webhook_events": {
       "schema": "PaypalWebhookEvent",
       "description": "Server-only YouCan Pay webhook idempotency ledger (blocked to browser clients)"
+    },
+    "analytics_daily": {
+      "schema": "AnalyticsDaily",
+      "description": "Server-only aggregated daily storefront analytics counters (Admin SDK only)"
+    },
+    "analytics_sessions": {
+      "schema": "AnalyticsSession",
+      "description": "Server-only anonymous visitor session activity summaries (Admin SDK only)"
     }
   }
 }

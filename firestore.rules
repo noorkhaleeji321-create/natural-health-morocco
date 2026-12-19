@@ -128,6 +128,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Server-only real visitor analytics (Admin SDK only — protects data integrity & prevents poisoning)
+    match /analytics_daily/{dateKey} {
+      allow read, write: if false;
+    }
+
+    match /analytics_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
     // Orders (Phase 5 Final Hardened Rules):
     // 1. Direct browser reads (get & list) are blocked to protect customer PII;
     //    Customer order tracking uses /api/track-order (Admin SDK) and Admin listing uses /api/orders (Admin SDK).
