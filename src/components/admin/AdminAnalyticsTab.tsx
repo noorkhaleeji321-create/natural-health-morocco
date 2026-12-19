@@ -165,10 +165,15 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   const [cleaning, setCleaning] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [confirmClearProducts, setConfirmClearProducts] = useState<boolean>(false);
+  const [confirmClearSessions, setConfirmClearSessions] = useState<boolean>(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   const loadSummary = useCallback(async (days: number) => {
     setLoading(true);
     setError(null);
+    setConfirmClearProducts(false);
+    setConfirmClearSessions(false);
     try {
       const res = await fetch(`/api/analytics/summary?days=${days}`, {
         headers: { ...getAuthHeaders() },
@@ -213,6 +218,115 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
       showNotification(err?.message || 'فشل تنظيف السجلات القديمة', 'error');
     } finally {
       setCleaning(false);
+    }
+  };
+
+  const handleDeleteProductStat = async (productId: string, label: string) => {
+    setDeletingKey(`prod:${productId}`);
+    try {
+      const res = await fetch(
+        `/api/analytics/products/${encodeURIComponent(productId)}?days=${rangeDays}`,
+        {
+          method: 'DELETE',
+          headers: { ...getAuthHeaders() },
+        }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              topProducts: prev.topProducts.filter((p) => p.productId !== productId),
+            }
+          : prev
+      );
+      showNotification(`تم حذف إحصائيات المنتج: ${label}`, 'success');
+    } catch (err: any) {
+      showNotification(err?.message || 'تعذر حذف إحصائيات المنتج', 'error');
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
+  const handleClearAllProductStats = async () => {
+    setDeletingKey('prod:all');
+    try {
+      const res = await fetch('/api/analytics/products/clear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ days: rangeDays }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setSummary((prev) => (prev ? { ...prev, topProducts: [] } : prev));
+      setConfirmClearProducts(false);
+      showNotification('تم مسح إحصائيات المنتجات لهذه الفترة بنجاح', 'success');
+    } catch (err: any) {
+      showNotification(err?.message || 'تعذر مسح إحصائيات المنتجات', 'error');
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    setDeletingKey(`sess:${sessionId}`);
+    try {
+      const res = await fetch(`/api/analytics/sessions/${encodeURIComponent(sessionId)}`, {
+        method: 'DELETE',
+        headers: { ...getAuthHeaders() },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              recentSessions: prev.recentSessions.filter((s) => s.sessionId !== sessionId),
+            }
+          : prev
+      );
+      if (expandedSessionId === sessionId) {
+        setExpandedSessionId(null);
+      }
+      showNotification('تم حذف الجلسة بنجاح', 'success');
+    } catch (err: any) {
+      showNotification(err?.message || 'تعذر حذف الجلسة', 'error');
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
+  const handleClearAllSessions = async () => {
+    setDeletingKey('sess:all');
+    try {
+      const res = await fetch('/api/analytics/sessions/clear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setSummary((prev) => (prev ? { ...prev, recentSessions: [] } : prev));
+      setExpandedSessionId(null);
+      setConfirmClearSessions(false);
+      showNotification(
+        json.deleted > 0
+          ? `تم مسح ${json.deleted} جلسة من السجل بنجاح`
+          : 'السجل فارغ بالفعل',
+        'success'
+      );
+    } catch (err: any) {
+      showNotification(err?.message || 'تعذر مسح سجل الجلسات', 'error');
+    } finally {
+      setDeletingKey(null);
     }
   };
 
@@ -567,10 +681,48 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
               {/* Top Products & Top Searches */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2 bg-[#101713] border border-[#213027] rounded-3xl p-5 space-y-3">
-                  <h3 className="text-sm sm:text-base font-black text-white font-['Cairo'] flex items-center gap-2">
-                    <ShoppingCart className="w-4 h-4 text-[#F59E0B]" />
-                    <span>أكثر المنتجات مشاهدة وإضافة إلى السلة</span>
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-black text-white font-['Cairo'] flex items-center gap-2">
+                      <ShoppingCart className="w-4 h-4 text-[#F59E0B]" />
+                      <span>أكثر المنتجات مشاهدة وإضافة إلى السلة</span>
+                    </h3>
+                    {summary.topProducts.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        {confirmClearProducts ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={handleClearAllProductStats}
+                              disabled={deletingKey === 'prod:all'}
+                              className="inline-flex items-center gap-1 bg-[#EF4444] hover:bg-[#DC2626] text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>{deletingKey === 'prod:all' ? 'جاري المسح...' : 'تأكيد المسح'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClearProducts(false)}
+                              disabled={deletingKey === 'prod:all'}
+                              className="bg-[#1B2820] hover:bg-[#24362B] text-[#D8CFBF] text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                            >
+                              إلغاء
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearProducts(true)}
+                            className="inline-flex items-center gap-1.5 bg-[#2A1515] hover:bg-[#3B1B1B] border border-[#EF4444]/40 text-[#FCA5A5] text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer"
+                            title="مسح جميع إحصائيات المنتجات المعروضة"
+                            aria-label="مسح جميع إحصائيات المنتجات"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>مسح الكل</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   {summary.topProducts.length === 0 ? (
                     <p className="text-xs text-[#8A9B90] py-4">
                       لم تتم مشاهدة أو إضافة أي منتج بعد خلال هذه الفترة.
@@ -583,15 +735,18 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                             <th className="py-2 font-bold">المنتج</th>
                             <th className="py-2 px-2 font-bold text-center">المشاهدات</th>
                             <th className="py-2 px-2 font-bold text-center">أُضيف للسلة</th>
+                            <th className="py-2 px-2 font-bold text-center w-12">مسح</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#1A261E]">
                           {summary.topProducts.map((tp) => {
                             const live = productLookup.get(tp.productId);
+                            const isDeleting = deletingKey === `prod:${tp.productId}`;
+                            const displayName = live?.name || tp.name;
                             return (
                               <tr key={tp.productId} className="hover:bg-[#141E18]">
                                 <td className="py-2.5">
-                                  <div className="flex items-center gap-2.5 min-w-[180px]">
+                                  <div className="flex items-center gap-2.5 min-w-[160px]">
                                     {live?.image && (
                                       <img
                                         src={live.image}
@@ -600,7 +755,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                                       />
                                     )}
                                     <span className="text-[#E5DCce] font-semibold line-clamp-1">
-                                      {live?.name || tp.name}
+                                      {displayName}
                                     </span>
                                   </div>
                                 </td>
@@ -609,6 +764,22 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                                 </td>
                                 <td className="py-2.5 px-2 text-center font-mono text-[#F3BA63] font-bold">
                                   {tp.carts}
+                                </td>
+                                <td className="py-2.5 px-2 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteProductStat(tp.productId, displayName)}
+                                    disabled={isDeleting || deletingKey === 'prod:all'}
+                                    className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#2A1515]/80 hover:bg-[#EF4444] text-[#FCA5A5] hover:text-white border border-[#EF4444]/30 transition-colors cursor-pointer disabled:opacity-50"
+                                    title="حذف إحصائيات هذا المنتج"
+                                    aria-label={`حذف إحصائيات ${displayName}`}
+                                  >
+                                    {isDeleting ? (
+                                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
                                 </td>
                               </tr>
                             );
@@ -645,13 +816,52 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
               {/* Recent Real Visitor Sessions & Activity Timeline */}
               <div className="bg-[#101713] border border-[#213027] rounded-3xl p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-black text-white font-['Cairo'] flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-[#10B981]" />
-                    <span>ماذا فعل الزوار داخل المتجر؟ (آخر {summary.recentSessions.length} جلسة حقيقية)</span>
-                  </h3>
-                  <span className="text-[11px] text-[#8A9B90]">
-                    بدون حفظ أي بيانات شخصية (لا أسماء أو هواتف أو عناوين IP)
-                  </span>
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm sm:text-base font-black text-white font-['Cairo'] flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-[#10B981]" />
+                      <span>ماذا فعل الزوار داخل المتجر؟ (آخر {summary.recentSessions.length} جلسة حقيقية)</span>
+                    </h3>
+                    <p className="text-[11px] text-[#8A9B90]">
+                      بدون حفظ أي بيانات شخصية (لا أسماء أو هواتف أو عناوين IP)
+                    </p>
+                  </div>
+
+                  {summary.recentSessions.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      {confirmClearSessions ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleClearAllSessions}
+                            disabled={deletingKey === 'sess:all'}
+                            className="inline-flex items-center gap-1.5 bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{deletingKey === 'sess:all' ? 'جاري المسح...' : 'تأكيد مسح السجل'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearSessions(false)}
+                            disabled={deletingKey === 'sess:all'}
+                            className="bg-[#1B2820] hover:bg-[#24362B] text-[#D8CFBF] text-xs font-bold px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                          >
+                            إلغاء
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearSessions(true)}
+                          className="inline-flex items-center gap-1.5 bg-[#2A1515] hover:bg-[#3B1B1B] border border-[#EF4444]/40 text-[#FCA5A5] text-xs font-bold px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                          title="مسح سجل الجلسات لتوفير المساحة"
+                          aria-label="مسح جميع جلسات الزوار"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>مسح سجل الجلسات</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {summary.recentSessions.length === 0 ? (
@@ -664,61 +874,81 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                       const DevIcon = dev.icon;
                       const srcLabel = SOURCE_LABELS[session.source]?.label || session.source;
                       const lastAction = session.actions?.[session.actions.length - 1];
+                      const isDeletingSession = deletingKey === `sess:${session.sessionId}`;
 
                       return (
                         <div
                           key={session.sessionId}
                           className="bg-[#0B110E] border border-[#1E2C23] rounded-2xl overflow-hidden"
                         >
-                          <button
-                            type="button"
-                            onClick={() => setExpandedSessionId(isExpanded ? null : session.sessionId)}
-                            className="w-full p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-right hover:bg-[#121A15] transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-start sm:items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-xl bg-[#16231C] border border-[#24392D] text-[#F3BA63] flex items-center justify-center shrink-0">
-                                <DevIcon className="w-4 h-4" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                  <span className="font-bold text-white">{dev.label}</span>
-                                  <span className="text-[#4B5F53]">•</span>
-                                  <span className="text-[#93C5FD]">{srcLabel}</span>
-                                  <span className="text-[#4B5F53]">•</span>
-                                  <span className="text-[#8A9B90] font-mono">
-                                    {session.actionsCount} إجراء
-                                  </span>
-                                  {session.addedToCart && (
-                                    <span className="bg-[#D97706]/20 border border-[#D97706]/40 text-[#F3BA63] px-2 py-0.5 rounded-full text-[10px] font-bold">
-                                      أضاف للسلة
+                          <div className="flex items-stretch hover:bg-[#121A15] transition-colors">
+                            <button
+                              type="button"
+                              onClick={() => setExpandedSessionId(isExpanded ? null : session.sessionId)}
+                              className="flex-1 min-w-0 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-right cursor-pointer"
+                            >
+                              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                                <div className="w-9 h-9 rounded-xl bg-[#16231C] border border-[#24392D] text-[#F3BA63] flex items-center justify-center shrink-0">
+                                  <DevIcon className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                    <span className="font-bold text-white">{dev.label}</span>
+                                    <span className="text-[#4B5F53]">•</span>
+                                    <span className="text-[#93C5FD]">{srcLabel}</span>
+                                    <span className="text-[#4B5F53]">•</span>
+                                    <span className="text-[#8A9B90] font-mono">
+                                      {session.actionsCount} إجراء
                                     </span>
-                                  )}
-                                  {session.completedOrder && (
-                                    <span className="bg-[#10B981]/20 border border-[#10B981]/40 text-[#6EE7B7] px-2 py-0.5 rounded-full text-[10px] font-bold">
-                                      أتم طلباً ✓
-                                    </span>
+                                    {session.addedToCart && (
+                                      <span className="bg-[#D97706]/20 border border-[#D97706]/40 text-[#F3BA63] px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                        أضاف للسلة
+                                      </span>
+                                    )}
+                                    {session.completedOrder && (
+                                      <span className="bg-[#10B981]/20 border border-[#10B981]/40 text-[#6EE7B7] px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                        أتم طلباً ✓
+                                      </span>
+                                    )}
+                                  </div>
+                                  {lastAction && (
+                                    <p className="text-[11px] text-[#A89C89] mt-1 truncate">
+                                      آخر نشاط: {lastAction.label}
+                                    </p>
                                   )}
                                 </div>
-                                {lastAction && (
-                                  <p className="text-[11px] text-[#A89C89] mt-1 truncate">
-                                    آخر نشاط: {lastAction.label}
-                                  </p>
+                              </div>
+
+                              <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] text-[#8A9B90] shrink-0">
+                                <span className="flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {formatTimeAgo(session.lastActivityAt)}
+                                </span>
+                                {isExpanded ? (
+                                  <ChevronUp className="w-4 h-4 text-[#D97706]" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4" />
                                 )}
                               </div>
-                            </div>
+                            </button>
 
-                            <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] text-[#8A9B90] shrink-0">
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {formatTimeAgo(session.lastActivityAt)}
-                              </span>
-                              {isExpanded ? (
-                                <ChevronUp className="w-4 h-4 text-[#D97706]" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4" />
-                              )}
+                            <div className="flex items-center pl-3 pr-1 border-r border-[#1A261E]/70 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSession(session.sessionId)}
+                                disabled={isDeletingSession || deletingKey === 'sess:all'}
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#2A1515]/80 hover:bg-[#EF4444] text-[#FCA5A5] hover:text-white border border-[#EF4444]/30 transition-colors cursor-pointer disabled:opacity-50"
+                                title="حذف هذه الجلسة"
+                                aria-label="حذف هذه الجلسة"
+                              >
+                                {isDeletingSession ? (
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
                             </div>
-                          </button>
+                          </div>
 
                           {isExpanded && (
                             <div className="px-4 pb-4 pt-2 border-t border-[#1A261E] bg-[#080C0A]/60">

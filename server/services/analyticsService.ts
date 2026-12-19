@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { getAdminFirestore, isAdminCredentialsConfigured } from './firestoreAdminSdk.js';
 
 export type AnalyticsEventType =
@@ -908,4 +908,160 @@ export async function cleanupOldAnalyticsSessions(retentionDays: number = 30): P
   }
   const backend = persistLocalStore(store);
   return { deleted, storageBackend: backend };
+}
+
+export async function deleteAnalyticsSession(sessionId: string): Promise<{
+  deleted: boolean;
+  storageBackend: 'firestore' | 'local_file' | 'memory';
+}> {
+  const cleanId = String(sessionId || '').trim();
+  if (!SESSION_ID_REGEX.test(cleanId)) {
+    throw new Error('Invalid session ID');
+  }
+
+  if (canTryFirestoreAdmin()) {
+    try {
+      const db = getAdminFirestore();
+      await db.collection('analytics_sessions').doc(cleanId).delete();
+      return { deleted: true, storageBackend: 'firestore' };
+    } catch (err) {
+      handleFirestoreAdminError(err);
+    }
+  }
+
+  const store = loadLocalStore();
+  const existed = Boolean(store.sessions[cleanId]);
+  if (existed) {
+    delete store.sessions[cleanId];
+  }
+  const backend = persistLocalStore(store);
+  return { deleted: existed, storageBackend: backend };
+}
+
+export async function clearAllAnalyticsSessions(): Promise<{
+  deleted: number;
+  storageBackend: 'firestore' | 'local_file' | 'memory';
+}> {
+  if (canTryFirestoreAdmin()) {
+    try {
+      const db = getAdminFirestore();
+      const snap = await db.collection('analytics_sessions').limit(200).get();
+      if (snap.empty) {
+        return { deleted: 0, storageBackend: 'firestore' };
+      }
+      const batch = db.batch();
+      for (const docSnap of snap.docs) {
+        batch.delete(docSnap.ref);
+      }
+      await batch.commit();
+      return { deleted: snap.size, storageBackend: 'firestore' };
+    } catch (err) {
+      handleFirestoreAdminError(err);
+    }
+  }
+
+  const store = loadLocalStore();
+  const count = Object.keys(store.sessions).length;
+  store.sessions = {};
+  const backend = persistLocalStore(store);
+  return { deleted: count, storageBackend: backend };
+}
+
+export async function deleteAnalyticsProductStat(
+  productId: string,
+  rawDays: number = 7
+): Promise<{
+  updatedDays: number;
+  storageBackend: 'firestore' | 'local_file' | 'memory';
+}> {
+  const cleanPid = sanitizeProductId(productId);
+  if (!cleanPid) {
+    throw new Error('Invalid product ID');
+  }
+  const rangeDays = [1, 7, 30, 90].includes(rawDays) ? rawDays : 7;
+  const dateKeys = getRecentDateKeys(rangeDays);
+
+  if (canTryFirestoreAdmin()) {
+    try {
+      const db = getAdminFirestore();
+      const docRefs = dateKeys.map((k) => db.collection('analytics_daily').doc(k));
+      const snaps = docRefs.length > 0 ? await db.getAll(...docRefs) : [];
+      const toUpdate = snaps.filter((s) => {
+        if (!s.exists) return false;
+        const data = s.data() as AnalyticsDailyRecord | undefined;
+        return Boolean(data?.productStats && Object.prototype.hasOwnProperty.call(data.productStats, cleanPid));
+      });
+
+      if (toUpdate.length === 0) {
+        return { updatedDays: 0, storageBackend: 'firestore' };
+      }
+
+      const batch = db.batch();
+      for (const s of toUpdate) {
+        batch.update(s.ref, new FieldPath('productStats', cleanPid), FieldValue.delete());
+      }
+      await batch.commit();
+      return { updatedDays: toUpdate.length, storageBackend: 'firestore' };
+    } catch (err) {
+      handleFirestoreAdminError(err);
+    }
+  }
+
+  const store = loadLocalStore();
+  let updatedDays = 0;
+  for (const key of dateKeys) {
+    const day = store.daily[key];
+    if (day?.productStats && Object.prototype.hasOwnProperty.call(day.productStats, cleanPid)) {
+      delete day.productStats[cleanPid];
+      updatedDays++;
+    }
+  }
+  const backend = persistLocalStore(store);
+  return { updatedDays, storageBackend: backend };
+}
+
+export async function clearAnalyticsProductStats(rawDays: number = 7): Promise<{
+  updatedDays: number;
+  storageBackend: 'firestore' | 'local_file' | 'memory';
+}> {
+  const rangeDays = [1, 7, 30, 90].includes(rawDays) ? rawDays : 7;
+  const dateKeys = getRecentDateKeys(rangeDays);
+
+  if (canTryFirestoreAdmin()) {
+    try {
+      const db = getAdminFirestore();
+      const docRefs = dateKeys.map((k) => db.collection('analytics_daily').doc(k));
+      const snaps = docRefs.length > 0 ? await db.getAll(...docRefs) : [];
+      const toUpdate = snaps.filter((s) => {
+        if (!s.exists) return false;
+        const data = s.data() as AnalyticsDailyRecord | undefined;
+        return Boolean(data?.productStats && Object.keys(data.productStats).length > 0);
+      });
+
+      if (toUpdate.length === 0) {
+        return { updatedDays: 0, storageBackend: 'firestore' };
+      }
+
+      const batch = db.batch();
+      for (const s of toUpdate) {
+        batch.update(s.ref, { productStats: {} });
+      }
+      await batch.commit();
+      return { updatedDays: toUpdate.length, storageBackend: 'firestore' };
+    } catch (err) {
+      handleFirestoreAdminError(err);
+    }
+  }
+
+  const store = loadLocalStore();
+  let updatedDays = 0;
+  for (const key of dateKeys) {
+    const day = store.daily[key];
+    if (day?.productStats && Object.keys(day.productStats).length > 0) {
+      day.productStats = {};
+      updatedDays++;
+    }
+  }
+  const backend = persistLocalStore(store);
+  return { updatedDays, storageBackend: backend };
 }

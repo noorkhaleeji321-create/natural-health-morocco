@@ -27,6 +27,10 @@ import {
   recordAnalyticsBatch,
   getAnalyticsSummary,
   cleanupOldAnalyticsSessions,
+  deleteAnalyticsSession,
+  clearAllAnalyticsSessions,
+  deleteAnalyticsProductStat,
+  clearAnalyticsProductStats,
 } from '../services/analyticsService.js';
 import {
   calculateShippingCost,
@@ -337,6 +341,44 @@ router.post('/analytics/cleanup', requireAdminAuth, async (req, res) => {
     return res.json({ success: true, ...result });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err?.message || 'Failed to clean old analytics sessions' });
+  }
+});
+
+router.delete('/analytics/sessions/:sessionId', requireAdminAuth, async (req, res) => {
+  try {
+    const result = await deleteAnalyticsSession(String(req.params.sessionId || ''));
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err?.message || 'Failed to delete session' });
+  }
+});
+
+router.post('/analytics/sessions/clear', requireAdminAuth, async (_req, res) => {
+  try {
+    const result = await clearAllAnalyticsSessions();
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to clear sessions' });
+  }
+});
+
+router.delete('/analytics/products/:productId', requireAdminAuth, async (req, res) => {
+  try {
+    const rawDays = Number(req.query.days) || 7;
+    const result = await deleteAnalyticsProductStat(String(req.params.productId || ''), rawDays);
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err?.message || 'Failed to delete product stat' });
+  }
+});
+
+router.post('/analytics/products/clear', requireAdminAuth, async (req, res) => {
+  try {
+    const rawDays = Number(req.body?.days) || 7;
+    const result = await clearAnalyticsProductStats(rawDays);
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to clear product stats' });
   }
 });
 
