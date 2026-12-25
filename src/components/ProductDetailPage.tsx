@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
-  ShoppingCart,
-  Check,
   Star,
   ShieldCheck,
   Truck,
@@ -16,11 +14,10 @@ import {
   ChevronLeft,
   AlertCircle,
   PackageX,
-  MessageCircle,
 } from 'lucide-react';
 import { Product } from '../types';
 import { ProductCard } from './ProductCard';
-import { useStore } from '../context/StoreContext';
+import { DirectOrderForm } from './DirectOrderForm';
 import { formatImageUrl, handleImageError, preloadImages } from '../lib/utils';
 import { updateProductSeo } from '../utils/seo';
 
@@ -30,6 +27,7 @@ interface ProductDetailPageProps {
   onBack: () => void;
   onAddToCart: (product: Product, quantity?: number) => void;
   onViewProduct: (product: Product) => void;
+  onTrackOrder?: (orderId: string, phone: string) => void;
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
@@ -38,9 +36,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onBack,
   onAddToCart,
   onViewProduct,
+  onTrackOrder,
 }) => {
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const DEFAULT_FALLBACK_IMG = '/assets/aistudio/aad8b4fe-64a3-4e47-89bd-93b688d4e9a1__1_daght_16fef5de.jpg';
@@ -55,7 +53,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     setActiveImageIndex(0);
     setQuantity(1);
-    setAdded(false);
     updateProductSeo(product);
     if (galleryImages.length > 0) {
       preloadImages(galleryImages);
@@ -68,29 +65,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const handlePrevImage = () => {
     setActiveImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
-  };
-
-  const { storeSettings } = useStore();
-
-  const handleAddToCart = () => {
-    if (!product.inStock) return;
-    onAddToCart(product, quantity);
-    setAdded(true);
-    setTimeout(() => {
-      setAdded(false);
-    }, 2000);
-  };
-
-  const handleWhatsAppOrder = () => {
-    const rawPhone = storeSettings.whatsapp || storeSettings.phone || '+212661234567';
-    const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
-    const message = `السلام عليكم ورحمة الله، أود طلب هذا المنتج من عِطارة عند سعيد:
-🌿 المنتج: ${product.name}
-📦 الكمية: ${quantity}
-💰 السعر الإجمالي: ${product.price * quantity} درهم (${product.unit})
-المرجو تأكيد الطلب وتحديد موعد التوصيل. شكراً جزيلاً!`;
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const currentActiveImage = galleryImages[activeImageIndex] || galleryImages[0] || DEFAULT_FALLBACK_IMG;
@@ -346,6 +320,82 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </div>
               </div>
 
+              {/* Quantity Selection & Direct Order Form (immediately reachable above description) */}
+              <div className="pt-1 space-y-3.5">
+                {product.inStock ? (
+                  <>
+                    {/* Quantity Selector: − 1 + */}
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs sm:text-sm font-bold text-[#FAF5EC]">
+                        الكمية المطلوبة:
+                      </span>
+
+                      <div className="flex items-center gap-1 sm:gap-2 border border-[#2A3D32] rounded-xl bg-[#141E18] p-1">
+                        <button
+                          id="decrease-qty-btn"
+                          type="button"
+                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                          className="w-8 h-8 flex items-center justify-center text-sm font-bold text-[#FAF5EC] hover:bg-[#203027] rounded-lg transition-colors cursor-pointer"
+                          aria-label="إنقاص الكمية"
+                        >
+                          <Minus className="w-4 h-4" />
+                        </button>
+
+                        <span
+                          id="product-quantity-display"
+                          className="text-sm sm:text-base font-black min-w-[32px] text-center text-white font-mono tabular-nums"
+                        >
+                          {quantity}
+                        </span>
+
+                        <button
+                          id="increase-qty-btn"
+                          type="button"
+                          onClick={() => setQuantity((q) => q + 1)}
+                          className="w-8 h-8 flex items-center justify-center text-sm font-bold text-[#FAF5EC] hover:bg-[#203027] rounded-lg transition-colors cursor-pointer"
+                          aria-label="زيادة الكمية"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <span className="text-xs text-[#8C7E6D] mr-auto">
+                        الإجمالي:{' '}
+                        <strong className="text-[#F59E0B] text-sm sm:text-base font-bold font-mono tabular-nums">
+                          {product.price * quantity} DH
+                        </strong>
+                      </span>
+                    </div>
+
+                    {/* Direct Order Form (Primary COD checkout + secondary Add to Cart & WhatsApp) */}
+                    <DirectOrderForm
+                      product={product}
+                      quantity={quantity}
+                      onAddToCart={onAddToCart}
+                      onTrackOrder={onTrackOrder}
+                      onContinueShopping={onBack}
+                    />
+                  </>
+                ) : (
+                  /* Out of Stock Notice & Disabled CTA */
+                  <div className="space-y-3">
+                    <div className="bg-[#241313] border border-[#EF4444]/40 p-3.5 rounded-xl text-xs sm:text-sm text-[#FCA5A5] flex items-center gap-2.5">
+                      <AlertCircle className="w-5 h-5 text-[#EF4444] shrink-0" />
+                      <span>
+                        نعتذر، هذا المنتج نفد من المخزون حالياً ولا يمكن طلبه الآن.
+                      </span>
+                    </div>
+
+                    <button
+                      disabled
+                      className="w-full py-4 px-6 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 bg-[#231A1A] text-[#8C7B7B] border border-[#3E2525] cursor-not-allowed opacity-75"
+                    >
+                      <span>غير متوفر في المخزون حالياً</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Product Description (وصف المنتج) */}
               <div className="space-y-2 bg-[#121B16] p-4 rounded-xl border border-[#1E2E25]">
                 <h3 className="text-xs sm:text-sm font-bold text-[#F3BA63] font-['Cairo']">
@@ -384,111 +434,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   <p className="text-[#C4B8A6] leading-relaxed">{product.usage}</p>
                 </div>
               )}
-
-              {/* Quantity Selection & Add to Cart Action */}
-              <div className="pt-3 border-t border-[#1F2C24] space-y-3.5">
-                
-                {product.inStock ? (
-                  <>
-                    {/* Quantity Selector: − 1 + */}
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs sm:text-sm font-bold text-[#FAF5EC]">
-                        الكمية المطلوبة:
-                      </span>
-                      
-                      <div className="flex items-center gap-1 sm:gap-2 border border-[#2A3D32] rounded-xl bg-[#141E18] p-1">
-                        <button
-                          id="decrease-qty-btn"
-                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          className="w-8 h-8 flex items-center justify-center text-sm font-bold text-[#FAF5EC] hover:bg-[#203027] rounded-lg transition-colors cursor-pointer"
-                          aria-label="إنقاص الكمية"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        
-                        <span
-                          id="product-quantity-display"
-                          className="text-sm sm:text-base font-black min-w-[32px] text-center text-white font-mono"
-                        >
-                          {quantity}
-                        </span>
-                        
-                        <button
-                          id="increase-qty-btn"
-                          onClick={() => setQuantity((q) => q + 1)}
-                          className="w-8 h-8 flex items-center justify-center text-sm font-bold text-[#FAF5EC] hover:bg-[#203027] rounded-lg transition-colors cursor-pointer"
-                          aria-label="زيادة الكمية"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <span className="text-xs text-[#8C7E6D] mr-auto">
-                        الإجمالي:{' '}
-                        <strong className="text-[#F59E0B] text-sm sm:text-base font-bold font-mono">
-                          {product.price * quantity} DH
-                        </strong>
-                      </span>
-                    </div>
-
-                    {/* Action Buttons: Add to Cart & WhatsApp Order */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        id="add-to-cart-action-btn"
-                        onClick={handleAddToCart}
-                        className={`w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-98 shadow-xl cursor-pointer ${
-                          added
-                            ? 'bg-[#166534] text-white'
-                            : 'bg-[#D97706] hover:bg-[#B45309] text-white hover:shadow-2xl'
-                        }`}
-                      >
-                        {added ? (
-                          <>
-                            <Check className="w-5 h-5 text-white" />
-                            <span>تمت الإضافة للسلة ({quantity})!</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingCart className="w-5 h-5 text-white" />
-                            <span>🛒 أضف إلى السلة ({product.price * quantity} DH)</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleWhatsAppOrder}
-                        className="w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 bg-[#15803D] hover:bg-[#166534] text-white shadow-xl border border-[#22C55E]/30 transition-all active:scale-98 cursor-pointer"
-                        title="طلب مباشر وسريع عبر واتساب"
-                      >
-                        <MessageCircle className="w-5 h-5 text-white" />
-                        <span>طلب فوري عبر الواتساب 💬</span>
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  /* Out of Stock Notice & Disabled CTA */
-                  <div className="space-y-3">
-                    <div className="bg-[#241313] border border-[#EF4444]/40 p-3.5 rounded-xl text-xs sm:text-sm text-[#FCA5A5] flex items-center gap-2.5">
-                      <AlertCircle className="w-5 h-5 text-[#EF4444] shrink-0" />
-                      <span>
-                        نعتذر، هذا المنتج نفد من المخزون حالياً ولا يمكن إضافته للسلة.
-                      </span>
-                    </div>
-
-                    <button
-                      disabled
-                      className="w-full py-4 px-6 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 bg-[#231A1A] text-[#8C7B7B] border border-[#3E2525] cursor-not-allowed opacity-75"
-                    >
-                      <span>🚫 غير متوفر في المخزون (غير متاح للإضافة)</span>
-                    </button>
-                  </div>
-                )}
-
-                <p className="text-[11px] text-[#7A6D5D] text-center pt-1">
-                  🚚 التوصيل متاح لجميع المدن المغربية والدفع نقداً عند الاستلام ومعاينة الطرد.
-                </p>
-              </div>
 
             </div>
 

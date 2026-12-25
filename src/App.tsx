@@ -658,6 +658,7 @@ function MainAppContent() {
               onBack={handleBackFromDetail}
               onAddToCart={handleAddToCart}
               onViewProduct={handleViewProduct}
+              onTrackOrder={handleTrackSpecificOrder}
             />
           </Suspense>
         ) : currentPage === 'cart' ? (

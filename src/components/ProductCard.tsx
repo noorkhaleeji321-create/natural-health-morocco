@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, Star, Check, Sparkles, Eye, MessageCircle, Package } from 'lucide-react';
+import { ShoppingBag, ShoppingCart, Star, Check, Sparkles, Eye, MessageCircle, Package } from 'lucide-react';
 import { Product } from '../types';
 import { storeInfo } from '../data/storeData';
 import { formatThumbUrl, handleImageError } from '../lib/utils';
@@ -41,6 +41,15 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
     setTimeout(() => {
       setAdded(false);
     }, 1800);
+  };
+
+  const handleOrderNow = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onViewDetails) {
+      onViewDetails(product);
+    } else {
+      handleAdd(e);
+    }
   };
 
   const handleWhatsAppOrder = (e: React.MouseEvent) => {
@@ -204,44 +213,58 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({
             </span>
           </div>
 
-          {/* Action Buttons: Split Add to Cart & WhatsApp Order */}
+          {/* Action Buttons: Primary Order Now & WhatsApp + subtle secondary Add to Cart */}
           {product.inStock ? (
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-              {/* Add to Cart Button */}
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                {/* Primary Direct Order Button */}
+                <button
+                  type="button"
+                  onClick={handleOrderNow}
+                  className="h-9 sm:h-10 px-1.5 sm:px-2 rounded-lg sm:rounded-xl font-bold text-[10.5px] sm:text-xs flex items-center justify-center gap-1 bg-[#B45309] hover:bg-[#92400E] text-white transition-all active:scale-95 shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
+                  aria-label={`اطلب ${product.name} الآن`}
+                  title="إدخال معلومات الطلب مباشرة"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-white shrink-0" />
+                  <span className="truncate">اطلب الآن</span>
+                </button>
+
+                {/* WhatsApp Order Button */}
+                <button
+                  type="button"
+                  onClick={handleWhatsAppOrder}
+                  className="h-9 sm:h-10 px-1.5 sm:px-2 rounded-lg sm:rounded-xl font-bold text-[10.5px] sm:text-xs flex items-center justify-center gap-1 bg-[#15803D] hover:bg-[#166534] text-white shadow-md border border-[#22C55E]/30 hover:border-[#22C55E]/60 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  aria-label={`طلب ${product.name} عبر الواتساب`}
+                  title="طلب فوري عبر الواتساب"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-white shrink-0" />
+                  <span className="truncate">واتساب</span>
+                </button>
+              </div>
+
+              {/* Quiet Secondary Add to Cart Button (for multi-product orders) */}
               <button
                 type="button"
                 onClick={handleAdd}
-                className={`h-9 sm:h-10 px-1.5 sm:px-2 rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-all active:scale-95 shadow-md cursor-pointer ${
+                className={`w-full h-7 px-2 rounded-lg text-[10px] sm:text-[11px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                   added
-                    ? 'bg-[#166534] text-white shadow-lg'
-                    : 'bg-[#B45309] hover:bg-[#92400E] text-white hover:shadow-lg'
+                    ? 'bg-[#12261B] text-[#4ADE80]'
+                    : 'bg-transparent text-[#A89C89] hover:text-[#F3BA63] hover:bg-[#18241E]'
                 }`}
                 aria-label={`أضف ${product.name} إلى السلة`}
-                title="إضافة المنتج إلى سلة التسوق"
+                title="إضافة للسلة لشراء أكثر من منتج"
               >
                 {added ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-white shrink-0" />
-                    <span className="truncate">تمت!</span>
+                    <Check className="w-3 h-3 shrink-0" />
+                    <span className="truncate">تمت الإضافة للسلة</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingCart className="w-3.5 h-3.5 text-white shrink-0" />
+                    <ShoppingCart className="w-3 h-3 shrink-0" />
                     <span className="truncate">أضف للسلة</span>
                   </>
                 )}
-              </button>
-
-              {/* WhatsApp Order Button */}
-              <button
-                type="button"
-                onClick={handleWhatsAppOrder}
-                className="h-9 sm:h-10 px-1.5 sm:px-2 rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 bg-[#15803D] hover:bg-[#166534] text-white shadow-md border border-[#22C55E]/30 hover:border-[#22C55E]/60 transition-all active:scale-95 cursor-pointer"
-                aria-label={`طلب ${product.name} عبر الواتساب`}
-                title="طلب فوري عبر الواتساب"
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-white shrink-0" />
-                <span className="truncate">طلب واتساب</span>
               </button>
             </div>
           ) : (
